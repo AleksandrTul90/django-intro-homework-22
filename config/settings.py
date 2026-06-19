@@ -150,3 +150,17 @@ EMAIL_BACKEND = os.getenv(
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@shop.example.com")
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@shop.example.com")
 
+# Cache
+CACHE_TTL = 60 * 5
+
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": os.getenv("REDIS_URL", "redis://127.0.0.1:6379/1"),
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        },
+        "TIMEOUT": CACHE_TTL,
+    }
+}
+
