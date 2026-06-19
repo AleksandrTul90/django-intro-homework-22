@@ -1,13 +1,16 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.shortcuts import get_object_or_404, redirect
+from django.conf import settings
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.utils.decorators import method_decorator
 from django.views import View
+from django.views.decorators.cache import cache_page
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
-from django.shortcuts import render
 
 from catalog.forms import ProductForm
 from catalog.mixins import ProductOwnerOrModeratorMixin, ProductUnpublishPermissionMixin
-from catalog.models import Product
+from catalog.models import Category, Product
+from catalog.services import get_products_by_category
 
 
 class ProductListView(ListView):
@@ -17,6 +20,7 @@ class ProductListView(ListView):
     paginate_by = 6
 
 
+@method_decorator(cache_page(settings.CACHE_TTL), name='dispatch')
 class ProductDetailView(DetailView):
     model = Product
     template_name = 'catalog/product_detail.html'
@@ -55,6 +59,22 @@ class ProductUnpublishView(LoginRequiredMixin, ProductUnpublishPermissionMixin, 
         product.is_published = False
         product.save()
         return redirect('catalog:product_detail', pk=product.pk)
+
+
+class CategoryProductsView(View):
+    template_name = 'catalog/category_products.html'
+
+    def get(self, request, category_id):
+        category = Category.objects.filter(id=category_id).first()
+        products = get_products_by_category(category_id)
+        return render(
+            request,
+            self.template_name,
+            {
+                'category': category,
+                'products': products,
+            },
+        )
 
 
 class ContactsView(View):
