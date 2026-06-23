@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
-from users.models import User
+from materials.serializers import CourseSerializer, LessonSerializer
+from users.models import Payment, User
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -39,3 +40,21 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)
+
+
+class PaymentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Payment
+        fields = "__all__"
+
+
+class PaymentHistorySerializer(PaymentSerializer):
+    paid_course = CourseSerializer(read_only=True)
+    paid_lesson = LessonSerializer(read_only=True)
+
+
+class UserProfileSerializer(UserSerializer):
+    payments = PaymentHistorySerializer(many=True, read_only=True)
+
+    class Meta(UserSerializer.Meta):
+        fields = UserSerializer.Meta.fields + ["payments"]

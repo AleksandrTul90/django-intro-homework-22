@@ -2,18 +2,31 @@ import uuid
 
 from django.core.mail import send_mail
 from django.shortcuts import get_object_or_404
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics, status, viewsets
+from rest_framework.filters import OrderingFilter
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from users.models import User
-from users.serializers import UserRegistrationSerializer, UserSerializer
+from users.filters import PaymentFilter
+from users.models import Payment, User
+from users.serializers import (
+    PaymentSerializer,
+    UserProfileSerializer,
+    UserRegistrationSerializer,
+    UserSerializer,
+)
 
 
 class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all()
     serializer_class = UserSerializer
     http_method_names = ["get", "put", "patch", "head", "options"]
+
+    def get_serializer_class(self):
+        if self.action == "retrieve":
+            return UserProfileSerializer
+        return UserSerializer
 
 
 class UserRegistrationAPIView(generics.CreateAPIView):
@@ -44,3 +57,12 @@ class UserActivationAPIView(APIView):
             {"message": "Email успешно подтверждён. Аккаунт активирован."},
             status=status.HTTP_200_OK,
         )
+
+
+class PaymentListAPIView(generics.ListAPIView):
+    queryset = Payment.objects.select_related("user", "paid_course", "paid_lesson")
+    serializer_class = PaymentSerializer
+    filter_backends = [DjangoFilterBackend, OrderingFilter]
+    filterset_class = PaymentFilter
+    ordering_fields = ["payment_date"]
+    ordering = ["payment_date"]
