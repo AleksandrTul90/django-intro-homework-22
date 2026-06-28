@@ -1,0 +1,53 @@
+[
+  {
+    "model": "materials.course",
+    "pk": 1,
+    "fields": {
+      "title": "Python для начинающих",
+      "preview": "courses/preview.jpg",
+      "description": "Базовый курс по Python"
+    }
+  },
+  {
+    "model": "materials.course",
+    "pk": 2,
+    "fields": {
+      "title": "Django REST Framework",
+      "preview": "courses/preview.jpg",
+      "description": "Курс по разработке API на DRF"
+    }
+  },
+  {
+    "model": "materials.lesson",
+    "pk": 1,
+    "fields": {
+      "course": 1,
+      "title": "Введение в Python",
+      "description": "Первый урок курса Python",
+      "preview": "lessons/preview.jpg",
+      "video_link": "https://www.youtube.com/watch?v=example1"
+    }
+  },
+  {
+    "model": "materials.lesson",
+    "pk": 2,
+    "fields": {
+      "course": 1,
+      "title": "Переменные и типы данных",
+      "description": "Второй урок курса Python",
+      "preview": "lessons/preview.jpg",
+      "video_link": "https://www.youtube.com/watch?v=example2"
+    }
+  },
+  {
+    "model": "materials.lesson",
+    "pk": 3,
+    "fields": {
+      "course": 2,
+      "title": "Основы DRF",
+      "description": "Первый урок курса DRF",
+      "preview": "lessons/preview.jpg",
+      "video_link": "https://www.youtube.com/watch?v=example3"
+    }
+  }
+]
