@@ -6,6 +6,11 @@ class Course(models.Model):
     title = models.CharField(max_length=200, verbose_name="Название")
     preview = models.ImageField(upload_to="courses/", verbose_name="Превью")
     description = models.TextField(verbose_name="Описание")
+    price = models.PositiveIntegerField(
+        default=0,
+        verbose_name="Цена",
+        help_text="Цена курса в копейках",
+    )
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,

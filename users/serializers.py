@@ -73,6 +73,23 @@ class PaymentSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+class StripePaymentCreateSerializer(serializers.Serializer):
+    course_id = serializers.IntegerField(
+        help_text="ID курса, который необходимо оплатить",
+    )
+
+
+class StripePaymentResponseSerializer(serializers.Serializer):
+    payment_url = serializers.URLField(help_text="Ссылка на страницу оплаты Stripe")
+    payment = PaymentSerializer()
+
+
+class StripeSessionStatusSerializer(serializers.Serializer):
+    session_id = serializers.CharField(help_text="ID сессии Stripe Checkout")
+    status = serializers.CharField(help_text="Статус сессии (open, complete, expired)")
+    payment = PaymentSerializer()
+
+
 class PaymentHistorySerializer(PaymentSerializer):
     paid_course = CourseSerializer(read_only=True)
     paid_lesson = LessonSerializer(read_only=True)

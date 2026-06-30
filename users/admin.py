@@ -31,6 +31,14 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(Payment)
 class PaymentAdmin(admin.ModelAdmin):
-    list_display = ("user", "payment_date", "paid_course", "paid_lesson", "amount", "payment_method")
-    list_filter = ("payment_method", "payment_date")
-    search_fields = ("user__email",)
+    list_display = (
+        "user",
+        "payment_date",
+        "paid_course",
+        "paid_lesson",
+        "amount",
+        "payment_method",
+        "status",
+    )
+    list_filter = ("payment_method", "payment_date", "status")
+    search_fields = ("user__email", "stripe_session_id")

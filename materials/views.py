@@ -1,4 +1,6 @@
 from django.shortcuts import get_object_or_404
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
 from rest_framework import generics, permissions, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -7,6 +9,40 @@ from materials.models import Course, Lesson, Subscription
 from materials.paginators import MaterialsPagination
 from materials.permissions import IsModerator, IsNotModerator, IsOwner, MODERATOR_GROUP_NAME
 from materials.serializers import CourseSerializer, LessonSerializer
+
+error_response = openapi.Response(
+    description="Ошибка",
+    schema=openapi.Schema(
+        type=openapi.TYPE_OBJECT,
+        properties={
+            "detail": openapi.Schema(type=openapi.TYPE_STRING),
+        },
+    ),
+)
+
+subscription_request = openapi.Schema(
+    type=openapi.TYPE_OBJECT,
+    required=["course_id"],
+    properties={
+        "course_id": openapi.Schema(
+            type=openapi.TYPE_INTEGER,
+            description="ID курса для подписки/отписки",
+        ),
+    },
+)
+
+subscription_response = openapi.Response(
+    description="Результат подписки",
+    schema=openapi.Schema(
+        type=openapi.TYPE_OBJECT,
+        properties={
+            "message": openapi.Schema(
+                type=openapi.TYPE_STRING,
+                description="подписка добавлена или подписка удалена",
+            ),
+        },
+    ),
+)
 
 
 def _user_is_moderator(user):
@@ -40,6 +76,49 @@ class CourseViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
 
+    @swagger_auto_schema(
+        operation_summary="Список курсов",
+        operation_description="Возвращает пагинированный список курсов текущего пользователя.",
+        responses={200: CourseSerializer(many=True)},
+    )
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @swagger_auto_schema(
+        operation_summary="Создание курса",
+        responses={201: CourseSerializer, 400: error_response, 403: error_response},
+    )
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
+    @swagger_auto_schema(
+        operation_summary="Детали курса",
+        responses={200: CourseSerializer, 404: error_response},
+    )
+    def retrieve(self, request, *args, **kwargs):
+        return super().retrieve(request, *args, **kwargs)
+
+    @swagger_auto_schema(
+        operation_summary="Обновление курса",
+        responses={200: CourseSerializer, 403: error_response, 404: error_response},
+    )
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
+
+    @swagger_auto_schema(
+        operation_summary="Частичное обновление курса",
+        responses={200: CourseSerializer, 403: error_response, 404: error_response},
+    )
+    def partial_update(self, request, *args, **kwargs):
+        return super().partial_update(request, *args, **kwargs)
+
+    @swagger_auto_schema(
+        operation_summary="Удаление курса",
+        responses={204: "Курс удалён", 403: error_response, 404: error_response},
+    )
+    def destroy(self, request, *args, **kwargs):
+        return super().destroy(request, *args, **kwargs)
+
 
 class LessonListCreateAPIView(generics.ListCreateAPIView):
     serializer_class = LessonSerializer
@@ -60,6 +139,20 @@ class LessonListCreateAPIView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
+
+    @swagger_auto_schema(
+        operation_summary="Список уроков",
+        responses={200: LessonSerializer(many=True)},
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+    @swagger_auto_schema(
+        operation_summary="Создание урока",
+        responses={201: LessonSerializer, 400: error_response, 403: error_response},
+    )
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)
 
 
 class LessonRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
@@ -82,10 +175,47 @@ class LessonRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
             permission_classes = [permissions.IsAuthenticated]
         return [permission() for permission in permission_classes]
 
+    @swagger_auto_schema(
+        operation_summary="Детали урока",
+        responses={200: LessonSerializer, 404: error_response},
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+    @swagger_auto_schema(
+        operation_summary="Обновление урока",
+        responses={200: LessonSerializer, 403: error_response, 404: error_response},
+    )
+    def put(self, request, *args, **kwargs):
+        return super().put(request, *args, **kwargs)
+
+    @swagger_auto_schema(
+        operation_summary="Частичное обновление урока",
+        responses={200: LessonSerializer, 403: error_response, 404: error_response},
+    )
+    def patch(self, request, *args, **kwargs):
+        return super().patch(request, *args, **kwargs)
+
+    @swagger_auto_schema(
+        operation_summary="Удаление урока",
+        responses={204: "Урок удалён", 403: error_response, 404: error_response},
+    )
+    def delete(self, request, *args, **kwargs):
+        return super().delete(request, *args, **kwargs)
+
 
 class SubscriptionAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @swagger_auto_schema(
+        operation_summary="Подписка на курс",
+        operation_description=(
+            "Подписывает или отписывает текущего пользователя от курса. "
+            "Повторный запрос с тем же course_id удаляет подписку."
+        ),
+        request_body=subscription_request,
+        responses={200: subscription_response, 404: error_response},
+    )
     def post(self, request, *args, **kwargs):
         user = request.user
         course_id = request.data.get("course_id")
