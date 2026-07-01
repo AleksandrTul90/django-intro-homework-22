@@ -38,9 +38,11 @@ class User(AbstractBaseUser, PermissionsMixin):
 class Payment(models.Model):
     PAYMENT_METHOD_CASH = "cash"
     PAYMENT_METHOD_TRANSFER = "transfer"
+    PAYMENT_METHOD_STRIPE = "stripe"
     PAYMENT_METHOD_CHOICES = [
         (PAYMENT_METHOD_CASH, "Наличные"),
         (PAYMENT_METHOD_TRANSFER, "Перевод на счет"),
+        (PAYMENT_METHOD_STRIPE, "Stripe"),
     ]
 
     user = models.ForeignKey(
@@ -78,6 +80,40 @@ class Payment(models.Model):
         max_length=20,
         choices=PAYMENT_METHOD_CHOICES,
         verbose_name="Способ оплаты",
+    )
+    stripe_product_id = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        verbose_name="ID продукта Stripe",
+        help_text="Идентификатор продукта в Stripe",
+    )
+    stripe_price_id = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        verbose_name="ID цены Stripe",
+        help_text="Идентификатор цены в Stripe",
+    )
+    stripe_session_id = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        verbose_name="ID сессии Stripe",
+        help_text="Идентификатор сессии оплаты в Stripe",
+    )
+    payment_url = models.URLField(
+        blank=True,
+        null=True,
+        verbose_name="Ссылка на оплату",
+        help_text="URL страницы оплаты Stripe Checkout",
+    )
+    status = models.CharField(
+        max_length=50,
+        blank=True,
+        default="",
+        verbose_name="Статус оплаты",
+        help_text="Статус сессии Stripe (open, complete, expired и т.д.)",
     )
 
     class Meta:

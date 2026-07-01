@@ -2,12 +2,20 @@
 Django settings for config project.
 """
 
+import os
 from datetime import timedelta
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = "django-insecure-a7!h)q+i*2sz%!1r#&pnq%hhh&295nx$wyzziu#)_!%k%v35gs"
+load_dotenv(BASE_DIR / ".env")
+
+SECRET_KEY = os.getenv(
+    "SECRET_KEY",
+    "django-insecure-a7!h)q+i*2sz%!1r#&pnq%hhh&295nx$wyzziu#)_!%k%v35gs",
+)
 
 DEBUG = True
 
@@ -23,6 +31,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework_simplejwt",
     "django_filters",
+    "drf_yasg",
     "users",
     "materials",
 ]
@@ -109,5 +118,27 @@ SIMPLE_JWT = {
 }
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
+STRIPE_SUCCESS_URL = os.getenv(
+    "STRIPE_SUCCESS_URL",
+    "http://127.0.0.1:8000/api/payments/stripe/success/",
+)
+STRIPE_CANCEL_URL = os.getenv(
+    "STRIPE_CANCEL_URL",
+    "http://127.0.0.1:8000/api/payments/stripe/cancel/",
+)
+
+SWAGGER_SETTINGS = {
+    "SECURITY_DEFINITIONS": {
+        "Bearer": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header",
+            "description": 'JWT-токен в формате: Bearer <token>',
+        }
+    },
+    "USE_SESSION_AUTH": False,
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
