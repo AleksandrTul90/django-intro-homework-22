@@ -30,7 +30,11 @@ staticfiles/
 # Environment variables
 .env
 .env.*
+!.env.example
 
 # OS
 .DS_Store
 Thumbs.db
+
+# Local test data
+test_data/

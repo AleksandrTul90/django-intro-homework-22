@@ -1,0 +1,9 @@
+Django>=4.2,<5.0
+djangorestframework>=3.14
+djangorestframework-simplejwt>=5.3
+django-filter>=23.0
+Pillow>=10.0
+coverage>=7.0
+drf-yasg>=1.21.7
+stripe>=8.0
+python-dotenv>=1.0
