@@ -7,3 +7,6 @@ coverage>=7.0
 drf-yasg>=1.21.7
 stripe>=8.0
 python-dotenv>=1.0
+celery>=5.3
+redis>=4.5.2,<5.0
+django-celery-beat>=2.5

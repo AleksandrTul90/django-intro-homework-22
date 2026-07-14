@@ -27,6 +27,11 @@ local_settings.py
 media/
 staticfiles/
 
+# Celery
+celerybeat-schedule
+celerybeat-schedule.*
+celerybeat.pid
+
 # Environment variables
 .env
 .env.*

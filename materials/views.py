@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import generics, permissions, viewsets
@@ -9,6 +12,7 @@ from materials.models import Course, Lesson, Subscription
 from materials.paginators import MaterialsPagination
 from materials.permissions import IsModerator, IsNotModerator, IsOwner, MODERATOR_GROUP_NAME
 from materials.serializers import CourseSerializer, LessonSerializer
+from materials.tasks import send_course_update_email
 
 error_response = openapi.Response(
     description="Ошибка",
@@ -75,6 +79,22 @@ class CourseViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
+
+    def perform_update(self, serializer):
+        course = self.get_object()
+        last_updated = course.updated_at
+        instance = serializer.save()
+
+        # Уведомление только если курс не обновлялся более 4 часов
+        if timezone.now() - last_updated > timedelta(hours=4):
+            subscriptions = Subscription.objects.filter(
+                course=instance
+            ).select_related("user")
+            for subscription in subscriptions:
+                send_course_update_email.delay(
+                    subscription.user.email,
+                    instance.title,
+                )
 
     @swagger_auto_schema(
         operation_summary="Список курсов",
@@ -174,6 +194,24 @@ class LessonRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
         else:
             permission_classes = [permissions.IsAuthenticated]
         return [permission() for permission in permission_classes]
+
+    def perform_update(self, serializer):
+        lesson = self.get_object()
+        course = lesson.course
+        last_updated = course.updated_at
+        serializer.save()
+
+        # Уведомление только если курс не обновлялся более 4 часов
+        if timezone.now() - last_updated > timedelta(hours=4):
+            Course.objects.filter(pk=course.pk).update(updated_at=timezone.now())
+            subscriptions = Subscription.objects.filter(
+                course=course
+            ).select_related("user")
+            for subscription in subscriptions:
+                send_course_update_email.delay(
+                    subscription.user.email,
+                    course.title,
+                )
 
     @swagger_auto_schema(
         operation_summary="Детали урока",
