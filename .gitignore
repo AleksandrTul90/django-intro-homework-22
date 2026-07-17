@@ -43,3 +43,9 @@ Thumbs.db
 
 # Local test data
 test_data/
+
+# Redis dump
+dump.rdb
+
+# Docker
+*.log
