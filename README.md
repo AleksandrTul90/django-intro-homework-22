@@ -1,82 +1,101 @@
-# Интернет-магазин на Django
+# LMS на Django + Docker Compose
 
-Учебный проект интернет-магазина, разрабатываемый в рамках курса по Django.
-
-## Описание
-
-Проект представляет собой базовую структуру интернет-магазина с главной страницей и страницей контактов.
-На каждом уроке курса функциональность проекта будет расширяться.
+Учебный проект LMS (курсы, уроки, подписки, платежи) с асинхронными задачами Celery.
+Все сервисы запускаются одной командой через Docker Compose.
 
 ## Технологии
 
-- Python 3
-- Django 6
-- Bootstrap 5
+- Python 3.10 / Django 4.2 / Poetry
+- Django REST Framework + SimpleJWT
+- PostgreSQL, Redis
+- Celery + django-celery-beat
+- Stripe, drf-yasg
 
-## Установка и запуск
+## Сервисы в Docker Compose
 
-1. Клонируйте репозиторий:
+| Сервис | Назначение | Доступ с хоста |
+|--------|------------|----------------|
+| `web` | Django API | `ports: 8000:8000` |
+| `db` | PostgreSQL | только внутри сети (`expose: 5432`) |
+| `redis` | брокер Celery | только внутри сети (`expose: 6379`) |
+| `celery` | воркер задач | без внешних портов |
+| `celery_beat` | планировщик | без внешних портов |
 
-```bash
-git clone <url-репозитория>
-cd <название-проекта>
-```
+Данные PostgreSQL и Redis сохраняются в named volumes (`postgres_data`, `redis_data`).
 
-2. Создайте и активируйте виртуальное окружение:
+## Быстрый старт (Docker Compose)
 
-```bash
-python -m venv venv
-# Windows
-venv\Scripts\activate
-# Linux/macOS
-source venv/bin/activate
-```
-
-3. Установите зависимости:
+1. Скопируйте файл окружения:
 
 ```bash
-pip install -r requirements.txt
+cp .env.example .env
 ```
 
-4. Примените миграции:
+2. При необходимости отредактируйте `.env` (секреты, почта, Stripe).
+
+3. Соберите и запустите все сервисы:
 
 ```bash
-python manage.py migrate
+docker compose up --build
 ```
 
-5. Запустите сервер разработки:
+4. API будет доступно по адресу: [http://127.0.0.1:8000](http://127.0.0.1:8000)
+
+Полезные команды:
 
 ```bash
-python manage.py runserver
+# создать суперпользователя
+docker compose exec web poetry run python manage.py createsuperuser
+
+# остановить контейнеры
+docker compose down
+
+# остановить и удалить volumes (сброс БД и Redis)
+docker compose down -v
 ```
 
-6. Откройте в браузере:
+## Переменные окружения
 
-- Главная страница: http://127.0.0.1:8000/
-- Контакты: http://127.0.0.1:8000/contacts/
+Файл `.env` подключается ко всем сервисам через `env_file` в `docker-compose.yml`.
+Основные переменные описаны в `.env.example`:
 
-## Структура проекта
+- `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`
+- `POSTGRES_*` — параметры PostgreSQL
+- `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` — Redis (`redis://redis:6379/0`)
+- настройки email и Stripe
 
+Файл `.env` не коммитится (см. `.gitignore`).
+
+## Локальный запуск без Docker
+
+1. Создайте виртуальное окружение и установите зависимости:
+
+```bash
+poetry install
+# или: pip install -r requirements.txt
 ```
-.
-├── catalog/              # Приложение каталога
-│   ├── templates/        # HTML-шаблоны
-│   ├── urls.py           # Маршруты приложения
-│   └── views.py          # Контроллеры
-├── config/               # Настройки Django-проекта
-├── manage.py
-├── requirements.txt
-└── README.md
+
+2. Для SQLite уберите/закомментируйте `POSTGRES_DB` в `.env` и укажите локальный Redis:
+
+```env
+CELERY_BROKER_URL=redis://127.0.0.1:6379/0
+CELERY_RESULT_BACKEND=redis://127.0.0.1:6379/0
 ```
+
+3. Примените миграции и запустите сервисы:
+
+```bash
+poetry run python manage.py migrate
+poetry run python manage.py runserver
+poetry run celery -A config worker -l INFO
+poetry run celery -A config beat -l INFO
+```
+
+## Celery
+
+- При обновлении курса (и урока) подписчикам отправляется письмо, если курс не обновлялся более 4 часов.
+- Периодическая задача `deactivate_inactive_users` ежедневно в 00:00 (`Europe/Moscow`) блокирует пользователей с `last_login` старше 30 дней.
 
 ## GitFlow
 
-- `main` — стабильная ветка
-- `develop` — ветка разработки
-- `homework/*` — ветки для домашних заданий
-
-Домашние задания сдаются через pull request из ветки домашней работы в `develop`.
-
-## Автор
-
-Учебный проект курса «Знакомство с Django».
+Домашнее задание сдаётся через pull request из ветки `homework/docker-compose` в `main`.

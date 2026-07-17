@@ -27,10 +27,25 @@ local_settings.py
 media/
 staticfiles/
 
+# Celery
+celerybeat-schedule
+celerybeat-schedule.*
+celerybeat.pid
+
 # Environment variables
 .env
 .env.*
+!.env.example
 
 # OS
 .DS_Store
 Thumbs.db
+
+# Local test data
+test_data/
+
+# Redis dump
+dump.rdb
+
+# Docker
+*.log
