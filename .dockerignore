@@ -16,6 +16,7 @@ build/
 .env
 .env.*
 !.env.example
+!.env.template
 
 *.sqlite3
 db.sqlite3

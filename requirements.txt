@@ -11,3 +11,5 @@ celery>=5.3
 redis>=4.5.2,<5.0
 django-celery-beat>=2.5
 psycopg2-binary>=2.9
+gunicorn>=21.2
+flake8>=7.0
