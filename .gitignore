@@ -36,6 +36,8 @@ celerybeat.pid
 .env
 .env.*
 !.env.example
+!.env.template
+!.env.example.*
 
 # OS
 .DS_Store
